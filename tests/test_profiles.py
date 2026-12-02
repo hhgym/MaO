@@ -100,6 +100,7 @@ def test_output_parity_same_synthetic_input(tmp_path):
     datasets['teilnehmende_raum'] = df[['tnr', 'nachname', 'vorname', 'geschlecht', 'klasse', 'stufe', 'raum', 'extern']].copy()
     datasets['korrekturliste_externe'] = df[['tnr', 'nachname', 'vorname', 'schulnummer', 'stufe', 'stufengruppe', 'stufencode', 'aufgaben']].copy()
     datasets['urkunden_externe'] = df[['tnr', 'vorname', 'nachname', 'geschlecht', 'schule', 'stufe', 'punkte']].copy()
+    datasets['urkunden_externe']['initialen'] = 'X.Y.'
     datasets['korrektoren_mailmerge'] = pd.DataFrame([{'vorname': 'A', 'nachname': 'M', 'geschlecht': 'w', 'titel': '', 'anrede': 'Liebe Frau M', 'email': 'm@example.org', 'aufgabe': '660721', 'hinweis': '', 'datei': 'A662_07_Loesungen_Aufgaben.pdf', 'uebergabe': 'Hertzkind', 'uebergabe_sonst': '', 'anzahl': 1, 'geschenk': 1}])
     datasets['korrektoren_ohne_aufgabe'] = pd.DataFrame([{'vorname': 'C', 'nachname': 'N', 'geschlecht': 'w', 'titel': '', 'anrede': 'Liebe Frau N', 'email': 'n@example.org', 'uebernommen': 0}])
     datasets['korrektoren_mail_werte'] = pd.DataFrame([{'angebote': 30, 'aufgaben': 28}])
@@ -117,7 +118,7 @@ def test_output_parity_same_synthetic_input(tmp_path):
     plan = ExportPlan(tmp_path)
     run_exports(datasets, cfg, tmp_path, plan)
     actual = {name: hashlib.sha256(content).hexdigest()
-              for name, (content, _, _) in plan.outputs.items() if not any(x in str(name).replace('\\', '/') for x in ('Aufsichten/', 'Einsatz-Oberstufe/', 'Urkunden-Externe/', 'Korrektoren/', 'Korrektoren-Mailmerge.csv', 'Korrektoren-Ohne-Aufgabe.csv', 'Korrektoren-Mail-'))}
+              for name, (content, _, _) in plan.outputs.items() if not any(x in str(name).replace('\\', '/') for x in ('Aufsichten/', 'Einsatz-Oberstufe/', 'Urkunden-Externe/', 'Ergebnisse-Externe/', 'Korrektoren/', 'Korrektoren-Mailmerge.csv', 'Korrektoren-Ohne-Aufgabe.csv', 'Korrektoren-Mail-'))}
     assert actual == REFERENCE['exports_sha256']
 
 

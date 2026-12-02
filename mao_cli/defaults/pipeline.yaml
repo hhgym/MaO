@@ -353,7 +353,8 @@ datasets:
       p.geschlecht AS geschlecht,
       COALESCE(s.name, e.schulnummer) AS schule,
       e.klassenstufe AS stufe,
-      e.punkte AS punkte
+      e.punkte AS punkte,
+      CONCAT(UPPER(LEFT(p.vorname, 1)), '.', UPPER(LEFT(p.nachname, 1)), '.') AS initialen
       FROM {{table.extern_teilnahmen_table}} e
       JOIN {{table.extern_personen_table}} p ON p.id = e.person_id
       LEFT JOIN {{table.schools_table}} s ON s.schulnummer = e.schulnummer
@@ -963,6 +964,35 @@ exports:
       sep: ";"
       columns: ["tnr","vorname","nachname","geschlecht","schule","stufe","punkte"]
     sort_by: [stufe, schule, nachname, vorname]
+
+  # Ergebnislisten der Externen (nach Klassenstufe, Punkte absteigend); die anonymisierte Fassung hat nur Initialen und Schule.
+  - name: ergebnisse_externe
+    id: ergebnisse_externe
+    enabled: true
+    from_dataset: urkunden_externe
+    output:
+      path: "db/Ergebnisse-Externe/Ergebnisse-Externe.csv"
+      sep: ";"
+      columns: ["stufe","punkte","vorname","nachname","schule"]
+    sort_by:
+      - {column: stufe, order: asc}
+      - {column: punkte, order: desc}
+      - {column: nachname, order: asc}
+      - {column: vorname, order: asc}
+
+  - name: ergebnisse_externe_anonym
+    id: ergebnisse_externe_anonym
+    enabled: true
+    from_dataset: urkunden_externe
+    output:
+      path: "db/Ergebnisse-Externe/Ergebnisse-Externe-Anonym.csv"
+      sep: ";"
+      columns: ["stufe","punkte","initialen","schule"]
+    sort_by:
+      - {column: stufe, order: asc}
+      - {column: punkte, order: desc}
+      - {column: schule, order: asc}
+      - {column: initialen, order: asc}
 
   - name: korrektoren_hinweise
     id: korrektoren_hinweise
@@ -1782,6 +1812,26 @@ latex:
       jobname: "Urkunden-Externe"
       define_mao: true
       pdf_name: "MaO_{mao}_Urkunden-Externe"
+
+    - name: ergebnisse_externe
+      id: ergebnisse_externe
+      enabled: false
+      workdir: "Ergebnislisten-Externe"
+      tex: "@tex/Ergebnislisten-Externe/Ergebnislisten-Externe.tex"
+      jobname: "Ergebnislisten-Externe"
+      define_mao: true
+      pdf_name: "MaO_{mao}_Ergebnisse-Externe"
+
+    - name: ergebnisse_externe_anonym
+      id: ergebnisse_externe_anonym
+      enabled: false
+      workdir: "Ergebnislisten-Externe"
+      tex: "@tex/Ergebnislisten-Externe/Ergebnislisten-Externe.tex"
+      jobname: "Ergebnislisten-Externe-Anonym"
+      define_mao: true
+      extra_defs:
+        - "\\def\\anonym{1}"
+      pdf_name: "MaO_{mao}_Ergebnisse-Externe-Anonym"
 
     - name: korrekturhinweise
       id: korrekturhinweise
