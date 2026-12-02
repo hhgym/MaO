@@ -479,3 +479,31 @@ def test_datei_pattern_is_configurable_and_restricted():
         cfg["params"]["korrektur_datei_muster"] = bad
         with pytest.raises(ConfigurationError):
             resolve_table_placeholders(cfg, tables)
+
+
+def test_default_pipeline_ergebnisse_externe(tmp_path):
+    from pathlib import Path
+    import pandas as pd
+    from mao_cli.exports import ExportPlan, run_exports
+    cfg = load_config(Path(j.__file__).parent / "defaults" / "pipeline.yaml")
+    ds = next(d for d in cfg["datasets"] if d["name"] == "urkunden_externe")
+    assert "AS initialen" in ds["sql"]
+    for job_name in ("ergebnisse_externe", "ergebnisse_externe_anonym"):
+        job = next(x for x in cfg["latex"]["jobs"] if x["name"] == job_name)
+        assert job["tex"] == "@tex/Ergebnislisten-Externe/Ergebnislisten-Externe.tex" and job["enabled"] is False
+    anon = next(x for x in cfg["latex"]["jobs"] if x["name"] == "ergebnisse_externe_anonym")
+    assert anon["extra_defs"] == ["\\def\\anonym{1}"]
+    cfg["exports"] = [e for e in cfg["exports"] if j.export_id(e).startswith("ergebnisse_externe")]
+    df = pd.DataFrame([
+        {"tnr": "E1", "vorname": "Ana", "nachname": "Alt", "geschlecht": "w", "schule": "Schule A", "stufe": 3, "punkte": 5, "initialen": "A.A."},
+        {"tnr": "E2", "vorname": "Bea", "nachname": "Zed", "geschlecht": "w", "schule": "Schule B", "stufe": 3, "punkte": 9, "initialen": "B.Z."},
+        {"tnr": "E3", "vorname": "Cem", "nachname": "Mut", "geschlecht": "m", "schule": "Schule A", "stufe": 2, "punkte": 1, "initialen": "C.M."}])
+    plan = ExportPlan(tmp_path)
+    run_exports({"urkunden_externe": df}, cfg, tmp_path, plan)
+    names = {str(n).replace("\\", "/").split("db/")[-1]: c.decode() for n, (c, _, _) in plan.outputs.items()}
+    full = names["Ergebnisse-Externe/Ergebnisse-Externe.csv"].splitlines()
+    assert full[0] == "stufe;punkte;vorname;nachname;schule"
+    assert [r.split(";")[2] for r in full[1:]] == ["Cem", "Bea", "Ana"]
+    anon = names["Ergebnisse-Externe/Ergebnisse-Externe-Anonym.csv"]
+    assert anon.splitlines()[0] == "stufe;punkte;initialen;schule"
+    assert "Ana" not in anon and "Zed" not in anon and "B.Z." in anon
